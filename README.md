@@ -4,6 +4,14 @@ A configurable power flow diagram plugin for [Tessera](https://github.com/MaxGra
 
 Unlike Tessera's built-in `screen.energy` card (which reads fixed Home Assistant Energy Dashboard settings), **PV Power Flow** lets you choose every sensor directly inside Tessera's visual editor using Plugin API `0.27` — with **no firmware rebuild** when changing entities, icons, or display options.
 
+## Previews
+
+| 4-inch full page (`480×480`, `full` `2×3`) | 10.1-inch panel (`1280×800`, `3×4` on `5×6`) |
+| :---: | :---: |
+| ![4-inch full-page preview](images/preview-4inch.jpg) | ![10.1-inch 3x4 preview](images/preview-10inch.jpg) |
+
+*Mockups showing dark-mode styling, `solar-power-variant` / `heat-pump-outline` / `power-socket-de` optional icons, crisp directional arrows, proportional Home ring, and curved quarter-turn flow paths.*
+
 ## Features
 
 - **Primary + secondary solar** (e.g. DC PV power and AC microinverter power stacked inside the solar circle)
