@@ -405,8 +405,8 @@ inline float parse_watts(const char *state, const char *unit) {
   if (end == state || !std::isfinite(val)) return NAN;
   if (unit && unit[0] != '\0') {
     if (is_ci_equal(unit, "kW")) return val * 1000.0f;
-    if (is_ci_equal(unit, "MW")) return val * 1000000.0f;
-    if (is_ci_equal(unit, "mW")) return val * 0.001f;
+    if (std::strcmp(unit, "MW") == 0) return val * 1000000.0f;
+    if (std::strcmp(unit, "mW") == 0) return val * 0.001f;
   }
   return val;
 }
