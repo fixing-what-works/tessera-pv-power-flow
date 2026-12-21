@@ -27,20 +27,28 @@ Turning off page buttons in Tessera recovers extra vertical pixels for larger ci
 
 ## Set up
 
-### Install from a local test folder (recommended for private repos)
+### Install directly from GitHub (Add with a link)
 
-Tessera's **Add with a link** dialog only fetches public GitHub repositories. While this repository is private, install it as a local test folder in Home Assistant:
-
-1. Copy the contents of this repository into your Home Assistant config directory at:
+1. Open **Tessera → Plugins** in Home Assistant.
+2. Click **Add with a link** and paste:
    ```text
-   /config/tessera-plugins/pv_power_flow/
+   https://github.com/fixing-what-works/tessera-pv-power-flow
    ```
-   Make sure `tessera-plugin.yaml`, `plugin.yaml`, `components/pv_power_flow/`, and `translations/en.json` sit directly inside that folder.
-2. Open **Tessera → Plugins** in Home Assistant. **PV Power Flow** appears with the **Test** label.
-3. Add it to your target screen(s) and build/update firmware via the screen's **Plugins** tab.
-4. Open the **Layout** editor, place **PV Power Flow** (`full` on 4", `3×4` on 10.1"), and bind your entities in the inspector.
+3. Because this repository has no tagged release yet, Tessera automatically tracks the default branch (`main`) and labels it **Test**.
+4. Add **PV Power Flow** to your target screen(s) and build/flash via the screen's **Plugins** tab.
+5. Open the **Layout** editor, place **PV Power Flow** (`full` on 4", `3×4` on 10.1"), and bind your entities in the inspector.
 
-If you later make the repository public, you can also install it via **Tessera → Plugins → Add with a link**.
+To pull a newer commit immediately after a push, open the plugin's details on the screen's **Plugins** tab and click **Build again** (otherwise Tessera polls GitHub at most once per hour and offers an update when available).
+
+### Alternative: Install from a local test folder
+
+For offline/local iteration without pushing to GitHub, copy this repository into your Home Assistant config directory at:
+
+```text
+/config/tessera-plugins/pv_power_flow/
+```
+
+Make sure `tessera-plugin.yaml`, `plugin.yaml`, `components/pv_power_flow/`, and `translations/en.json` sit directly inside that folder. **PV Power Flow** will appear in **Tessera → Plugins** with the **Test** label.
 
 ## Options
 
