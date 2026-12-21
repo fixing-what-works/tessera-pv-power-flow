@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Fixes dual-direction Grid & Battery rows collapsing to a single value on 4-inch screens (real LVGL `BODY` line height is `19 px`, not `16 px`), tightening only the empty vertical font leading on compact circles while leaving 10.1" spacing unchanged.
+- Slightly refines arrow length/gap inside circles under `105 px` so dual rows with arrows stay cleanly inside the circular rim.
+- Updates host unit tests to use real LVGL `1.172×` text line heights.
+
 ## 0.2.0
 
 - Upgrades animated dot motion from 4 fps (`on_interval`) to smooth 25 fps (`Component::loop()`, paused in standby and auto-throttled via `tessera::squeeze`).

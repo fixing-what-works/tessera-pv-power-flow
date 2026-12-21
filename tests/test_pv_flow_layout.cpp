@@ -189,8 +189,9 @@ int main() {
   test_sign_inversion_and_outage();
   test_lines_mode_arrows();
 
-  fl::FontMetrics guition_m{{16, 18, 26, 42}};
-  fl::FontMetrics panel10_m{{14, 16, 23, 37}};
+  // Real LVGL line heights (size * 1.172 for text fonts, size for icon fonts — matches Tessera test_energy_card.cpp).
+  fl::FontMetrics guition_m{{19, 21, 26, 42}};
+  fl::FontMetrics panel10_m{{16, 19, 23, 37}};
 
   verify_scene_bounds("guition-2x2-compact", 424, 244, guition_m, false);
   verify_scene_bounds("guition-full-pagebar", 424, 341, guition_m, true);
@@ -200,6 +201,7 @@ int main() {
     fl::FlowState st = fl::compute_flows(screenshot_readings(), cfg);
     fl::Scene sc = fl::build_scene(st, cfg, guition_m, 424, 384);
     assert(sc.circle_d >= 88);
+    assert(sc.dual_rows);
   }
   verify_scene_bounds("10in-3x4", 723, 463, panel10_m, true);
   verify_scene_bounds("10in-full", 1230, 714, panel10_m, true);
