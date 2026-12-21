@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Keeps 4-inch circles clean and uncrowded with a single active-direction value and crisp `12 px` shaft-and-chevron arrow (`→`/`←` for Grid, `↑`/`↓` for Battery), while 10.1" panels continue showing both directions.
+- Hides the direction arrow when Grid or Battery power is `0 W` (idle) on single-row circles.
+
 ## 0.2.1
 
 - Fixes dual-direction Grid & Battery rows collapsing to a single value on 4-inch screens (real LVGL `BODY` line height is `19 px`, not `16 px`), tightening only the empty vertical font leading on compact circles while leaving 10.1" spacing unchanged.

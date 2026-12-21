@@ -488,8 +488,8 @@ class FlowTile : public tessera::Tile {
       dsc.align = t.center ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
 
       if (t.arrow != fl::ArrowDir::NONE) {
-        const int arrow_len = sc.circle_d < 105 ? 10 : std::max(10, t.h * 66 / 100);
-        const int gap = sc.circle_d < 105 ? 2 : 3;
+        const int arrow_len = std::max(10, t.h * 66 / 100);
+        const int gap = 3;
         const int tw = ui::text_width(t.text,
                                       t.font == fl::FontSlot::TITLE ? tessera::Font::TITLE : tessera::Font::BODY);
         const int total_w = arrow_len + gap + tw;

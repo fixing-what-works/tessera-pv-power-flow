@@ -194,14 +194,25 @@ int main() {
   fl::FontMetrics panel10_m{{16, 19, 23, 37}};
 
   verify_scene_bounds("guition-2x2-compact", 424, 244, guition_m, false);
-  verify_scene_bounds("guition-full-pagebar", 424, 341, guition_m, true);
-  verify_scene_bounds("guition-full-nopbar", 424, 384, guition_m, true);
+  verify_scene_bounds("guition-full-pagebar", 424, 341, guition_m, false);
+  verify_scene_bounds("guition-full-nopbar", 424, 384, guition_m, false);
   {
     fl::Config cfg = full_config();
     fl::FlowState st = fl::compute_flows(screenshot_readings(), cfg);
     fl::Scene sc = fl::build_scene(st, cfg, guition_m, 424, 384);
     assert(sc.circle_d >= 88);
-    assert(sc.dual_rows);
+    assert(!sc.dual_rows);
+
+    // Idle 0 W grid/battery should show no misleading direction arrow on compact circles.
+    fl::RawReadings idle = screenshot_readings();
+    idle.grid_w = 0.0f;
+    idle.battery_w = 0.0f;
+    fl::Scene sc_idle = fl::build_scene(fl::compute_flows(idle, cfg), cfg, guition_m, 424, 384);
+    int arrow_texts = 0;
+    for (uint8_t i = 0; i < sc_idle.text_count; ++i) {
+      if (sc_idle.texts[i].arrow != fl::ArrowDir::NONE) ++arrow_texts;
+    }
+    assert(arrow_texts == 0);
   }
   verify_scene_bounds("10in-3x4", 723, 463, panel10_m, true);
   verify_scene_bounds("10in-full", 1230, 714, panel10_m, true);

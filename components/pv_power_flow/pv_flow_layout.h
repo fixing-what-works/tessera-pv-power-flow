@@ -805,15 +805,10 @@ inline Scene build_scene(const FlowState &st, const Config &cfg, const FontMetri
   const int vh = use_large_font ? title_h : body_h;
   const int ih = use_large_font ? icon_h : icon_s_h;
 
-  // Use natural LVGL line heights when they fit (e.g. 10.1" 3x4), and tighten only the
-  // empty vertical ascent/descent leading on compact circles (e.g. 4" full, where BODY
-  // line_height is 19 px in LVGL vs ~12 px cap height) so dual Grid/Battery rows fit cleanly.
-  const bool loose_dual = (3 * vh + ih) <= (d * 88 / 100);
-  const int vh_step = loose_dual ? vh : std::max(12, vh * 75 / 100);
-  const int ih_step = loose_dual ? ih : std::max(16, ih * 85 / 100);
-  const bool grid_dual = (2 * vh_step + ih_step) <= (d * 88 / 100);
-  const bool batt_dual = (3 * vh_step + ih_step) <= (d * 88 / 100);
-  const bool dual_rows = grid_dual && batt_dual;
+  // Show dual-direction rows only when natural LVGL line heights fit comfortably
+  // (e.g. 10.1" 3x4, d=131: 94 <= 115). Compact screens like 4" (d=90) stay spacious
+  // with a single active-direction value and a crisp direction arrow (no dead 0 W row).
+  const bool dual_rows = (3 * vh + ih) <= (d * 88 / 100);
 
   sc.ok = true;
   sc.circle_d = d;
@@ -976,69 +971,68 @@ inline Scene build_scene(const FlowState &st, const Config &cfg, const FontMetri
     add_label_outside(p_solar, cfg.lbl_solar, true);
   }
 
-  // Grid node (dynamic border/icon, dual-direction export/import when space allows, outage alert).
+  // Grid node (dynamic border/icon, dual-direction on large circles, clean single active value on compact).
   if (show_grid) {
     const Paint g_paint = st.grid_outage ? Paint::ALERT
                                          : (st.grid_out_w > st.grid_in_w ? Paint::GRID_OUT : Paint::GRID_IN);
     add_circle(p_grid, g_paint, border);
     encode_utf8(st.grid_outage ? ICON_ALERT : ICON_GRID, icon_buf, sizeof(icon_buf));
-    if (grid_dual) {
+    if (dual_rows) {
       format_power(st.grid_out_w, cfg.kilo_threshold, cfg.decimal, val_buf, sizeof(val_buf));
       format_power(st.grid_in_w, cfg.kilo_threshold, cfg.decimal, val_buf2, sizeof(val_buf2));
-      const float total = float(ih_step + vh_step + vh_step);
-      const float top = p_grid.y - total * 0.5f;
-      const int y_ico = int(std::lround(top + float(ih_step) * 0.5f - float(ih) * 0.5f));
-      const int y_v1 = int(std::lround(top + float(ih_step) + float(vh_step) * 0.5f - float(vh) * 0.5f));
-      const int y_v2 = int(std::lround(top + float(ih_step + vh_step) + float(vh_step) * 0.5f - float(vh) * 0.5f));
-      add_text(sc, icon_buf, ico_font, int(std::lround(p_grid.x)) - tw / 2, y_ico, tw, ih, g_paint);
-      add_text(sc, val_buf, val_font, int(std::lround(p_grid.x)) - tw / 2, y_v1, tw, vh, Paint::GRID_OUT,
+      const int total = ih + vh + vh;
+      const int ty = int(std::lround(p_grid.y)) - total / 2;
+      add_text(sc, icon_buf, ico_font, int(std::lround(p_grid.x)) - tw / 2, ty, tw, ih, g_paint);
+      add_text(sc, val_buf, val_font, int(std::lround(p_grid.x)) - tw / 2, ty + ih, tw, vh, Paint::GRID_OUT,
                ArrowDir::LEFT);
-      add_text(sc, val_buf2, val_font, int(std::lround(p_grid.x)) - tw / 2, y_v2, tw, vh, Paint::GRID_IN,
+      add_text(sc, val_buf2, val_font, int(std::lround(p_grid.x)) - tw / 2, ty + ih + vh, tw, vh, Paint::GRID_IN,
                ArrowDir::RIGHT);
     } else {
-      const bool exporting = st.grid_out_w > st.grid_in_w;
-      format_power(exporting ? st.grid_out_w : st.grid_in_w, cfg.kilo_threshold, cfg.decimal, val_buf, sizeof(val_buf));
+      const bool exporting = st.grid_out_w >= MIN_FLOW_W && st.grid_out_w >= st.grid_in_w;
+      const bool importing = !exporting && st.grid_in_w >= MIN_FLOW_W;
+      const ArrowDir g_dir = exporting ? ArrowDir::LEFT : (importing ? ArrowDir::RIGHT : ArrowDir::NONE);
+      const Paint g_val_paint = exporting ? Paint::GRID_OUT : Paint::GRID_IN;
+      format_power(exporting ? st.grid_out_w : (importing ? st.grid_in_w : 0.0f), cfg.kilo_threshold, cfg.decimal,
+                   val_buf, sizeof(val_buf));
       const int total = ih + vh;
       const int ty = int(std::lround(p_grid.y)) - total / 2;
       add_text(sc, icon_buf, ico_font, int(std::lround(p_grid.x)) - tw / 2, ty, tw, ih, g_paint);
-      add_text(sc, val_buf, val_font, int(std::lround(p_grid.x)) - tw / 2, ty + ih, tw, vh,
-               exporting ? Paint::GRID_OUT : Paint::GRID_IN, exporting ? ArrowDir::LEFT : ArrowDir::RIGHT);
+      add_text(sc, val_buf, val_font, int(std::lround(p_grid.x)) - tw / 2, ty + ih, tw, vh, g_val_paint, g_dir);
     }
     add_label_outside(p_grid, cfg.lbl_grid, false);
   }
 
-  // Battery node (SoC top, dynamic battery icon, dual-direction charge/discharge when space allows).
+  // Battery node (SoC top, dynamic battery icon, dual-direction on large circles, clean single active value on compact).
   if (show_batt) {
     const bool charging = st.batt_chg_w > st.batt_dis_w;
     const Paint b_paint = charging ? Paint::BATT_IN : Paint::BATT_OUT;
     add_circle(p_batt, b_paint, border);
     encode_utf8(battery_icon(st.batt_soc, charging), icon_buf, sizeof(icon_buf));
     const bool has_soc = std::isfinite(st.batt_soc);
-    const bool show_batt_dual = has_soc ? batt_dual : grid_dual;
-    if (show_batt_dual) {
+    if (dual_rows) {
       char soc_buf[16];
       format_soc(st.batt_soc, soc_buf, sizeof(soc_buf));
       format_power(st.batt_chg_w, cfg.kilo_threshold, cfg.decimal, val_buf, sizeof(val_buf));
       format_power(st.batt_dis_w, cfg.kilo_threshold, cfg.decimal, val_buf2, sizeof(val_buf2));
-      const float total = float((has_soc ? vh_step : 0) + ih_step + vh_step + vh_step);
-      float cur = p_batt.y - total * 0.5f;
+      const int total = (has_soc ? vh : 0) + ih + vh + vh;
+      int ty = int(std::lround(p_batt.y)) - total / 2;
       if (has_soc) {
-        const int y_soc = int(std::lround(cur + float(vh_step) * 0.5f - float(vh) * 0.5f));
-        add_text(sc, soc_buf, val_font, int(std::lround(p_batt.x)) - tw / 2, y_soc, tw, vh, Paint::INK);
-        cur += float(vh_step);
+        add_text(sc, soc_buf, val_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, vh, Paint::INK);
+        ty += vh;
       }
-      const int y_ico = int(std::lround(cur + float(ih_step) * 0.5f - float(ih) * 0.5f));
-      add_text(sc, icon_buf, ico_font, int(std::lround(p_batt.x)) - tw / 2, y_ico, tw, ih, b_paint);
-      cur += float(ih_step);
-      const int y_v1 = int(std::lround(cur + float(vh_step) * 0.5f - float(vh) * 0.5f));
-      add_text(sc, val_buf, val_font, int(std::lround(p_batt.x)) - tw / 2, y_v1, tw, vh, Paint::BATT_IN, ArrowDir::DOWN);
-      cur += float(vh_step);
-      const int y_v2 = int(std::lround(cur + float(vh_step) * 0.5f - float(vh) * 0.5f));
-      add_text(sc, val_buf2, val_font, int(std::lround(p_batt.x)) - tw / 2, y_v2, tw, vh, Paint::BATT_OUT, ArrowDir::UP);
+      add_text(sc, icon_buf, ico_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, ih, b_paint);
+      ty += ih;
+      add_text(sc, val_buf, val_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, vh, Paint::BATT_IN, ArrowDir::DOWN);
+      ty += vh;
+      add_text(sc, val_buf2, val_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, vh, Paint::BATT_OUT, ArrowDir::UP);
     } else {
       char soc_buf[16];
       format_soc(st.batt_soc, soc_buf, sizeof(soc_buf));
-      format_power(charging ? st.batt_chg_w : st.batt_dis_w, cfg.kilo_threshold, cfg.decimal, val_buf, sizeof(val_buf));
+      const bool chg_active = st.batt_chg_w >= MIN_FLOW_W && st.batt_chg_w >= st.batt_dis_w;
+      const bool dis_active = !chg_active && st.batt_dis_w >= MIN_FLOW_W;
+      const ArrowDir b_dir = chg_active ? ArrowDir::DOWN : (dis_active ? ArrowDir::UP : ArrowDir::NONE);
+      format_power(chg_active ? st.batt_chg_w : (dis_active ? st.batt_dis_w : 0.0f), cfg.kilo_threshold, cfg.decimal,
+                   val_buf, sizeof(val_buf));
       const int total = (has_soc ? vh : 0) + ih + vh;
       int ty = int(std::lround(p_batt.y)) - total / 2;
       if (has_soc) {
@@ -1047,8 +1041,7 @@ inline Scene build_scene(const FlowState &st, const Config &cfg, const FontMetri
       }
       add_text(sc, icon_buf, ico_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, ih, b_paint);
       ty += ih;
-      add_text(sc, val_buf, val_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, vh, b_paint,
-               charging ? ArrowDir::DOWN : ArrowDir::UP);
+      add_text(sc, val_buf, val_font, int(std::lround(p_batt.x)) - tw / 2, ty, tw, vh, b_paint, b_dir);
     }
     add_label_outside(p_batt, cfg.lbl_battery, false);
   }
