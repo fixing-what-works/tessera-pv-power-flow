@@ -1,7 +1,7 @@
 # Manifest of the pv_power_flow plugin (PV Power Flow). No code and no words: every name, label and hint is a key into
 # translations/<language>.json, part "app".
 id: pv_power_flow
-version: 0.1.0
+version: 0.2.0
 api: "0.27"
 icon: solar-power
 maintainer: fixing-what-works

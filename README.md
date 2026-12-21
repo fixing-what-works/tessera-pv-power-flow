@@ -13,14 +13,15 @@ Unlike Tessera's built-in `screen.energy` card (which reads fixed Home Assistant
 - **Home load override & proportional multi-segment ring** split across Solar, Fossil Grid, Low-Carbon Grid, and Battery
 - **Up to 4 individual devices** (e.g. EV wallbox, socket charger, heat pump, inverter losses) with automatic `W`/`kW`/`MW` scaling and auto-mapped or custom icons
 - **Single-canvas LVGL 9 renderer** with curved quarter-turn connectors, Light/Dark theme support, and low PSRAM memory footprint (`4096` B budget)
-- **Three flow styles**: animated dots (4 fps via sanctioned `on_interval`, paused in standby), calm lines with directional arrows, or static lines
+- **Three flow styles**: smooth animated dots (25 fps via `Component::loop()`, paused in standby and auto-throttled when busy), calm lines with directional arrows, or static lines
+- **Optional exact icons**: automatically detects `solar-power-variant`, `heat-pump-outline`, and `power-socket-de` if added under **Screen settings → Icons**, cleanly falling back to built-in equivalents otherwise
 - **Responsive layout**: full dual-direction Grid & Battery readouts on 4" `full` (`2×3`) and 10.1" `3×4` tiles, graceful active-direction fallback on tighter `2×2` tiles
 
 ## Recommended Tile Sizes
 
 | Screen | Resolution / Grid | Recommended Span | Notes |
 | --- | --- | --- | --- |
-| 4-inch square (e.g. Guition 480×480) | `480×480`, `2×3` | `full` (`2×3`) | Dual-direction Grid & Battery, best readability (`d ≈ 88 px`) |
+| 4-inch square (e.g. Guition 480×480) | `480×480`, `2×3` | `full` (`2×3`) | Dual-direction Grid & Battery, best readability (`d ≈ 91 px`) |
 | 10.1-inch wide (e.g. JC8012P4A1 V3) | `1280×800`, `5×6` | `3×4` | Matches `1.56:1` aspect ratio with large icons & dual-direction values (`d ≈ 128 px`) |
 
 Turning off page buttons in Tessera recovers extra vertical pixels for larger circles.

@@ -1,6 +1,8 @@
 #include "pv_power_flow.h"
 #include "pv_flow_layout.h"
 
+#include "esphome/core/hal.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -78,6 +80,13 @@ static void copy_cstr(char *dst, size_t cap, const char *src) {
   std::snprintf(dst, cap, "%s", src ? src : "");
 }
 
+static uint32_t pick_icon(uint32_t preferred, uint32_t fallback, tessera::Font font) {
+  if (preferred == fallback) return fallback;
+  char buf[8];
+  fl::encode_utf8(preferred, buf, sizeof(buf));
+  return ui::covers(buf, font) ? preferred : fallback;
+}
+
 class FlowTile : public tessera::Tile {
  public:
   explicit FlowTile(PvPowerFlow *plugin) : plugin_(plugin) {}
@@ -134,6 +143,25 @@ class FlowTile : public tessera::Tile {
     metrics_.line_h[static_cast<size_t>(fl::FontSlot::ICON)] = ui::line_height(tessera::Font::ICON);
 
     ground_ = ui::card_color();
+    icon_font_ = fl::FontSlot::ICON_SMALL;
+    {
+      const int avail_w = width_ - 2 * std::max(2, width_ / 96);
+      const int avail_h = height_ - 2 * std::max(3, height_ / 72);
+      const int est_d = std::min(int(float(avail_w) / 4.60f), int(float(avail_h) / 3.44f));
+      if ((3 * metrics_.line_h[static_cast<size_t>(fl::FontSlot::TITLE)] +
+           metrics_.line_h[static_cast<size_t>(fl::FontSlot::ICON)]) <= (est_d * 88 / 100)) {
+        icon_font_ = fl::FontSlot::ICON;
+      }
+    }
+    const tessera::Font probe_font =
+        icon_font_ == fl::FontSlot::ICON ? tessera::Font::ICON : tessera::Font::ICON_SMALL;
+    raw_.solar_icon = pick_icon(fl::ICON_SOLAR_VARIANT, fl::ICON_SOLAR, probe_font);
+    for (int i = 0; i < fl::NUM_DEVICES; ++i) {
+      uint32_t pref = fl::ICON_FLASH;
+      uint32_t fb = fl::ICON_FLASH;
+      fl::preferred_icon_pair(cfg_.device_icon_choice[i], "", pref, fb);
+      raw_.device_icon[i] = pick_icon(pref, fb, probe_font);
+    }
 
     canvas_ = lv_obj_create(c.parent);
     lv_obj_remove_style_all(canvas_);
@@ -161,8 +189,11 @@ class FlowTile : public tessera::Tile {
         return fl::parse_number(e["state"] | "");
       };
 
+      const tessera::Font probe_font =
+          icon_font_ == fl::FontSlot::ICON ? tessera::Font::ICON : tessera::Font::ICON_SMALL;
       raw_.solar_w = read_w("solar");
       raw_.solar_secondary_w = read_w("solar_secondary");
+      raw_.solar_icon = pick_icon(fl::ICON_SOLAR_VARIANT, fl::ICON_SOLAR, probe_font);
       raw_.grid_w = read_w("grid");
       raw_.battery_w = read_w("battery");
       raw_.battery_soc = read_n("battery_soc");
@@ -179,14 +210,18 @@ class FlowTile : public tessera::Tile {
 
       for (int i = 0; i < fl::NUM_DEVICES; ++i) {
         JsonObjectConst de = entities[DEVICE_KEYS[i]];
+        uint32_t pref = fl::ICON_FLASH;
+        uint32_t fb = fl::ICON_FLASH;
         if (!de.isNull()) {
           raw_.device_w[i] = fl::parse_watts(de["state"] | "", de["attributes"]["unit_of_measurement"] | "");
-          raw_.device_icon[i] = fl::resolve_device_icon(cfg_.device_icon_choice[i], de["attributes"]["icon"] | "");
+          fl::preferred_icon_pair(cfg_.device_icon_choice[i], de["attributes"]["icon"] | "", pref, fb);
+          raw_.device_icon[i] = pick_icon(pref, fb, probe_font);
           const char *name = de["name"] | "";
           if (name && name[0] != '\0') copy_cstr(cfg_.lbl_dev[i], sizeof(cfg_.lbl_dev[i]), name);
         } else {
           raw_.device_w[i] = NAN;
-          raw_.device_icon[i] = fl::resolve_device_icon(cfg_.device_icon_choice[i], "");
+          fl::preferred_icon_pair(cfg_.device_icon_choice[i], "", pref, fb);
+          raw_.device_icon[i] = pick_icon(pref, fb, probe_font);
         }
       }
     }
@@ -199,13 +234,15 @@ class FlowTile : public tessera::Tile {
     if (canvas_) lv_obj_invalidate(canvas_);
   }
 
+  void reset_clock() { last_ms_ = 0; }
+
   void advance(uint32_t now_ms) {
     if (!canvas_ || !scene_.ok || cfg_.flow_style != fl::FlowStyle::DOTS) return;
     if (lv_obj_has_flag(canvas_, LV_OBJ_FLAG_HIDDEN)) return;
     lv_obj_t *parent = lv_obj_get_parent(canvas_);
     if (!parent || lv_obj_has_flag(parent, LV_OBJ_FLAG_HIDDEN)) return;
 
-    const float dt = last_ms_ ? std::min(0.5f, float(now_ms - last_ms_) / 1000.0f) : 0.0f;
+    const float dt = last_ms_ ? std::min(0.2f, float(now_ms - last_ms_) / 1000.0f) : 0.0f;
     last_ms_ = now_ms;
     if (dt <= 0.0f) return;
 
@@ -223,7 +260,7 @@ class FlowTile : public tessera::Tile {
       dot_pos_[idx] = new_p;
       dot_valid_[idx] = true;
 
-      if (std::fabs(new_p.x - old_p.x) < 0.2f && std::fabs(new_p.y - old_p.y) < 0.2f) continue;
+      if (std::fabs(new_p.x - old_p.x) < 0.15f && std::fabs(new_p.y - old_p.y) < 0.15f) continue;
 
       if (old_p.x > -1000.0f) {
         lv_area_t old_area{a.x1 + int(std::floor(old_p.x)) - pad, a.y1 + int(std::floor(old_p.y)) - pad,
@@ -256,39 +293,49 @@ class FlowTile : public tessera::Tile {
     }
   }
 
-  static void draw_arrow_glyph(lv_layer_t *layer, fl::ArrowDir dir, int cx, int cy, int size, lv_color_t color) {
-    if (dir == fl::ArrowDir::NONE || size < 3) return;
-    lv_draw_triangle_dsc_t dsc;
-    lv_draw_triangle_dsc_init(&dsc);
+  static void draw_stroke(lv_layer_t *layer, int x1, int y1, int x2, int y2, int width, lv_color_t color) {
+    lv_draw_line_dsc_t dsc;
+    lv_draw_line_dsc_init(&dsc);
     dsc.color = color;
-    dsc.opa = LV_OPA_COVER;
-    const int r = size;
-    const int w = std::max(2, size * 3 / 4);
+    dsc.width = width;
+    dsc.round_start = 1;
+    dsc.round_end = 1;
+    dsc.p1.x = x1;
+    dsc.p1.y = y1;
+    dsc.p2.x = x2;
+    dsc.p2.y = y2;
+    lv_draw_line(layer, &dsc);
+  }
+
+  static void draw_arrow_glyph(lv_layer_t *layer, fl::ArrowDir dir, int cx, int cy, int len, lv_color_t color) {
+    if (dir == fl::ArrowDir::NONE || len < 6) return;
+    const int hl = len / 2;
+    const int hd = std::max(3, len * 36 / 100);
+    const int w = 2;
     switch (dir) {
       case fl::ArrowDir::LEFT:
-        dsc.p[0] = {cx - r, cy};
-        dsc.p[1] = {cx + r / 2, cy - w};
-        dsc.p[2] = {cx + r / 2, cy + w};
+        draw_stroke(layer, cx + hl, cy, cx - hl, cy, w, color);
+        draw_stroke(layer, cx - hl, cy, cx - hl + hd, cy - hd, w, color);
+        draw_stroke(layer, cx - hl, cy, cx - hl + hd, cy + hd, w, color);
         break;
       case fl::ArrowDir::RIGHT:
-        dsc.p[0] = {cx + r, cy};
-        dsc.p[1] = {cx - r / 2, cy - w};
-        dsc.p[2] = {cx - r / 2, cy + w};
+        draw_stroke(layer, cx - hl, cy, cx + hl, cy, w, color);
+        draw_stroke(layer, cx + hl, cy, cx + hl - hd, cy - hd, w, color);
+        draw_stroke(layer, cx + hl, cy, cx + hl - hd, cy + hd, w, color);
         break;
       case fl::ArrowDir::UP:
-        dsc.p[0] = {cx, cy - r};
-        dsc.p[1] = {cx - w, cy + r / 2};
-        dsc.p[2] = {cx + w, cy + r / 2};
+        draw_stroke(layer, cx, cy + hl, cx, cy - hl, w, color);
+        draw_stroke(layer, cx, cy - hl, cx - hd, cy - hl + hd, w, color);
+        draw_stroke(layer, cx, cy - hl, cx + hd, cy - hl + hd, w, color);
         break;
       case fl::ArrowDir::DOWN:
-        dsc.p[0] = {cx, cy + r};
-        dsc.p[1] = {cx - w, cy - r / 2};
-        dsc.p[2] = {cx + w, cy - r / 2};
+        draw_stroke(layer, cx, cy - hl, cx, cy + hl, w, color);
+        draw_stroke(layer, cx, cy + hl, cx - hd, cy + hl - hd, w, color);
+        draw_stroke(layer, cx, cy + hl, cx + hd, cy + hl - hd, w, color);
         break;
       default:
         return;
     }
-    lv_draw_triangle(layer, &dsc);
   }
 
   static void draw_lines(lv_layer_t *layer, const lv_area_t &a, const lv_area_t &clip, const fl::LinePrim *lines,
@@ -441,15 +488,15 @@ class FlowTile : public tessera::Tile {
       dsc.align = t.center ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT;
 
       if (t.arrow != fl::ArrowDir::NONE) {
-        const int arrow_sz = std::max(3, t.h / 5);
+        const int arrow_len = std::max(10, t.h * 66 / 100);
         const int gap = 3;
         const int tw = ui::text_width(t.text,
                                       t.font == fl::FontSlot::TITLE ? tessera::Font::TITLE : tessera::Font::BODY);
-        const int total_w = arrow_sz * 2 + gap + tw;
+        const int total_w = arrow_len + gap + tw;
         const int start_x = x1 + std::max(0, (t.w - total_w) / 2);
-        draw_arrow_glyph(layer, t.arrow, start_x + arrow_sz, y1 + t.h / 2, arrow_sz, col);
+        draw_arrow_glyph(layer, t.arrow, start_x + arrow_len / 2, y1 + t.h / 2, arrow_len, col);
         dsc.align = LV_TEXT_ALIGN_LEFT;
-        lv_area_t box{start_x + arrow_sz * 2 + gap, y1, x1 + t.w - 1, y1 + t.h - 1};
+        lv_area_t box{start_x + arrow_len + gap, y1, x1 + t.w - 1, y1 + t.h - 1};
         lv_draw_label(layer, &dsc, &box);
       } else {
         lv_area_t box{x1, y1, x1 + t.w - 1, y1 + t.h - 1};
@@ -469,6 +516,7 @@ class FlowTile : public tessera::Tile {
   fl::RawReadings raw_{};
   fl::FlowState flow_{};
   fl::FontMetrics metrics_{};
+  fl::FontSlot icon_font_ = fl::FontSlot::ICON_SMALL;
   fl::Scene scene_{};
 
   std::array<float, static_cast<size_t>(fl::FlowId::COUNT)> phase_{};
@@ -499,13 +547,28 @@ void PvPowerFlow::detach(FlowTile *tile) {
   }
 }
 
-void PvPowerFlow::on_interval(uint32_t now_ms) {
-  if (standby_) return;
+void PvPowerFlow::on_ready() { ready_ = true; }
+
+void PvPowerFlow::loop() {
+  if (!ready_ || standby_) return;
+  const uint8_t sq = tessera::squeeze(tessera::Work::BACKGROUND);
+  const uint32_t frame_ms = sq == 0 ? 40u : (sq == 1 ? 80u : 160u);
+  const uint32_t now = millis();
+  if (now - last_frame_ms_ < frame_ms) return;
+  last_frame_ms_ = now;
   for (FlowTile *tile : tiles_) {
-    if (tile) tile->advance(now_ms);
+    if (tile) tile->advance(now);
   }
 }
 
-void PvPowerFlow::on_standby(bool dark) { standby_ = dark; }
+void PvPowerFlow::on_standby(bool dark) {
+  standby_ = dark;
+  if (!dark) {
+    last_frame_ms_ = 0;
+    for (FlowTile *tile : tiles_) {
+      if (tile) tile->reset_clock();
+    }
+  }
+}
 
 }  // namespace esphome::pv_power_flow

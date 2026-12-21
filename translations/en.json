@@ -58,7 +58,7 @@
     "opt_show_labels": "Show node labels",
     "opt_show_labels_hint": "Show short names outside the circles when space allows.",
     "opt_flow_style": "Flow animation style",
-    "opt_flow_style_hint": "Moving dots (4 fps via on_interval), calm lines with arrows, or static lines.",
+    "opt_flow_style_hint": "Smooth moving dots (25 fps, paused in standby), calm lines with arrows, or static lines.",
     "flow_dots": "Moving dots",
     "flow_lines": "Lines & arrows",
     "flow_static": "Static lines",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Upgrades animated dot motion from 4 fps (`on_interval`) to smooth 25 fps (`Component::loop()`, paused in standby and auto-throttled via `tessera::squeeze`).
+- Replaces tiny triangle direction arrows with crisp 11 px shaft-and-chevron vector arrows (`←`, `→`, `↑`, `↓`) readable on 4" screens.
+- Widens circle layout slightly on 4" `full` (`2×3`) tiles for cleaner margin around dual-direction Grid & Battery readouts.
+- Automatically uses optional screen-installed icons (`solar-power-variant`, `heat-pump-outline`, `power-socket-de`) via `tessera::ui::covers()`, falling back to built-in equivalents when absent.
+
 ## 0.1.0
 
 - Initial release of the configurable `pv_power_flow` Tessera plugin (Plugin API `0.27`).

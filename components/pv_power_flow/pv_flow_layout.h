@@ -14,6 +14,7 @@ namespace pv_flow_layout {
 // Verified Material Design Icons codepoints from Tessera's built-in icon font (5 hex digits).
 constexpr uint32_t ICON_LEAF = 0xF032A;
 constexpr uint32_t ICON_SOLAR = 0xF0A72;
+constexpr uint32_t ICON_SOLAR_VARIANT = 0xF1A73;
 constexpr uint32_t ICON_GRID = 0xF0D3E;
 constexpr uint32_t ICON_ALERT = 0xF002A;
 constexpr uint32_t ICON_HOME = 0xF02DC;
@@ -24,7 +25,9 @@ constexpr uint32_t ICON_BATT_CHARGING = 0xF0084;
 constexpr uint32_t ICON_EV_STATION = 0xF05F1;
 constexpr uint32_t ICON_CAR_ELECTRIC = 0xF0B6C;
 constexpr uint32_t ICON_HEAT_PUMP = 0xF1A43;
+constexpr uint32_t ICON_HEAT_PUMP_OUTLINE = 0xF1A44;
 constexpr uint32_t ICON_SOCKET_EU = 0xF07E7;
+constexpr uint32_t ICON_SOCKET_DE = 0xF1107;
 constexpr uint32_t ICON_PLUG = 0xF06A5;
 constexpr uint32_t ICON_FLASH = 0xF0241;
 constexpr uint32_t ICON_BOILER = 0xF0F92;
@@ -230,6 +233,7 @@ struct Config {
 struct RawReadings {
   float solar_w = NAN;
   float solar_secondary_w = NAN;
+  uint32_t solar_icon = ICON_SOLAR;
   float grid_w = NAN;
   float battery_w = NAN;
   float battery_soc = NAN;
@@ -249,6 +253,7 @@ struct RingArc {
 struct FlowState {
   float solar_w = 0.0f;
   float solar_secondary_w = 0.0f;
+  uint32_t solar_icon = ICON_SOLAR;
   bool show_solar_secondary = false;
 
   float grid_in_w = 0.0f;
@@ -511,13 +516,43 @@ inline uint32_t map_icon_name(const char *name) {
   return 0;
 }
 
-inline uint32_t resolve_device_icon(const char *choice, const char *ha_icon, uint32_t fallback = ICON_FLASH) {
+inline void preferred_icon_pair(const char *choice, const char *ha_icon, uint32_t &preferred, uint32_t &fallback,
+                                uint32_t default_fallback = ICON_FLASH) {
   if (choice && choice[0] != '\0' && std::strcmp(choice, "auto") != 0) {
     const uint32_t cp = map_icon_name(choice);
-    if (cp != 0) return cp;
+    if (cp != 0) {
+      preferred = cp;
+      fallback = cp;
+      return;
+    }
   }
-  const uint32_t cp = map_icon_name(ha_icon);
-  return cp != 0 ? cp : fallback;
+  const char *name = ha_icon ? ha_icon : "";
+  if (starts_with(name, "mdi:")) name += 4;
+  if (std::strcmp(name, "solar-power-variant") == 0) {
+    preferred = ICON_SOLAR_VARIANT;
+    fallback = ICON_SOLAR;
+    return;
+  }
+  if (std::strcmp(name, "heat-pump-outline") == 0) {
+    preferred = ICON_HEAT_PUMP_OUTLINE;
+    fallback = ICON_HEAT_PUMP;
+    return;
+  }
+  if (std::strcmp(name, "power-socket-de") == 0) {
+    preferred = ICON_SOCKET_DE;
+    fallback = ICON_SOCKET_EU;
+    return;
+  }
+  const uint32_t cp = map_icon_name(name);
+  preferred = cp != 0 ? cp : default_fallback;
+  fallback = preferred;
+}
+
+inline uint32_t resolve_device_icon(const char *choice, const char *ha_icon, uint32_t fallback = ICON_FLASH) {
+  uint32_t pref = fallback;
+  uint32_t fb = fallback;
+  preferred_icon_pair(choice, ha_icon, pref, fb, fallback);
+  return fb;
 }
 
 inline float flow_duration_s(float watts, float max_power) {
@@ -544,6 +579,7 @@ inline FlowState compute_flows(const RawReadings &in, const Config &cfg) {
   FlowState st;
   st.solar_w = std::max(0.0f, nz(in.solar_w));
   st.solar_secondary_w = nz(in.solar_secondary_w);
+  st.solar_icon = in.solar_icon ? in.solar_icon : ICON_SOLAR;
   st.show_solar_secondary = cfg.has_solar_secondary && std::isfinite(in.solar_secondary_w);
 
   const float grid = cfg.invert_grid ? -nz(in.grid_w) : nz(in.grid_w);
@@ -743,15 +779,15 @@ inline Scene build_scene(const FlowState &st, const Config &cfg, const FontMetri
 
   const bool has_col3 = show_dev[1] || show_dev[3];
   const int cols = has_col3 ? 4 : 3;
-  const int pad_x = std::max(4, width / 64);
-  const int pad_y = std::max(4, height / 64);
+  const int pad_x = std::max(2, width / 96);
+  const int pad_y = std::max(3, height / 72);
   const int lbl_h = cfg.show_labels ? m.line_h[static_cast<size_t>(FontSlot::BODY)] + 2 : 0;
 
   const int avail_w = width - 2 * pad_x;
   const int avail_h = height - 2 * pad_y - (cfg.show_labels ? 2 * lbl_h : 0);
 
-  // Reserve connector spacing proportional to circle size (4*d + 3*0.25*d = 4.75*d, 3*d + 2*0.22*d = 3.44*d).
-  const float w_factor = float(cols) + float(cols - 1) * 0.25f;
+  // Reserve connector spacing proportional to circle size (4*d + 3*0.20*d = 4.60*d, 3*d + 2*0.22*d = 3.44*d).
+  const float w_factor = float(cols) + float(cols - 1) * 0.20f;
   const float h_factor = 3.0f + 2.0f * 0.22f;
   const int d_w = int(float(avail_w) / w_factor);
   const int d_h = int(float(avail_h) / h_factor);
@@ -913,7 +949,7 @@ inline Scene build_scene(const FlowState &st, const Config &cfg, const FontMetri
   // Solar node (secondary on top, icon, primary on bottom).
   if (show_solar) {
     add_circle(p_solar, Paint::SOLAR, border);
-    encode_utf8(ICON_SOLAR, icon_buf, sizeof(icon_buf));
+    encode_utf8(st.solar_icon, icon_buf, sizeof(icon_buf));
     format_power(st.solar_w, cfg.kilo_threshold, cfg.decimal, val_buf, sizeof(val_buf));
     if (st.show_solar_secondary) {
       format_power(st.solar_secondary_w, cfg.kilo_threshold, cfg.decimal, val_buf2, sizeof(val_buf2));

@@ -68,6 +68,13 @@ static void test_icon_mapping() {
   assert(fl::resolve_device_icon("auto", "mdi:power-socket-de") == fl::ICON_SOCKET_EU);
   assert(fl::resolve_device_icon("car-electric", "mdi:ev-station") == fl::ICON_CAR_ELECTRIC);
   assert(fl::resolve_device_icon("auto", "mdi:unknown-thing") == fl::ICON_FLASH);
+  uint32_t pref = 0, fb = 0;
+  fl::preferred_icon_pair("auto", "mdi:solar-power-variant", pref, fb);
+  assert(pref == fl::ICON_SOLAR_VARIANT && fb == fl::ICON_SOLAR);
+  fl::preferred_icon_pair("auto", "mdi:heat-pump-outline", pref, fb);
+  assert(pref == fl::ICON_HEAT_PUMP_OUTLINE && fb == fl::ICON_HEAT_PUMP);
+  fl::preferred_icon_pair("auto", "mdi:power-socket-de", pref, fb);
+  assert(pref == fl::ICON_SOCKET_DE && fb == fl::ICON_SOCKET_EU);
   assert(fl::battery_icon(47.0f, false) == fl::ICON_BATT_10 + 4);
   assert(fl::battery_icon(47.0f, true) == fl::ICON_BATT_CHARGING);
   assert(fl::battery_icon(0.0f, false) == fl::ICON_BATT_EMPTY);
@@ -188,6 +195,12 @@ int main() {
   verify_scene_bounds("guition-2x2-compact", 424, 244, guition_m, false);
   verify_scene_bounds("guition-full-pagebar", 424, 341, guition_m, true);
   verify_scene_bounds("guition-full-nopbar", 424, 384, guition_m, true);
+  {
+    fl::Config cfg = full_config();
+    fl::FlowState st = fl::compute_flows(screenshot_readings(), cfg);
+    fl::Scene sc = fl::build_scene(st, cfg, guition_m, 424, 384);
+    assert(sc.circle_d >= 88);
+  }
   verify_scene_bounds("10in-3x4", 723, 463, panel10_m, true);
   verify_scene_bounds("10in-full", 1230, 714, panel10_m, true);
 
