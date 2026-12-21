@@ -1,0 +1,111 @@
+tiles:
+  - tile: flow
+    name: Daytime Flow
+    sizes: [full, 3x4, 2x2]
+    options:
+      solar: sensor.pv_power
+      solar_secondary: sensor.microinverter_power
+      grid: sensor.grid_power
+      battery: sensor.battery_power
+      battery_soc: sensor.battery_soc
+      home: sensor.home_load
+      fossil_fuel: sensor.grid_fossil_fuel_pct
+      grid_outage: binary_sensor.grid_online
+      device_1: sensor.wallbox_power
+      device_2: sensor.ev_socket_power
+      device_3: sensor.heat_pump_power
+      device_4: sensor.inverter_losses
+      display_zero: true
+      show_labels: false
+      flow_style: dots
+      max_power: 12000
+      kilo_threshold: 1000
+  - tile: flow
+    name: High Load (Lines)
+    sizes: [full, 3x4]
+    options:
+      solar: sensor.pv_high_power
+      grid: sensor.grid_high_power
+      battery: sensor.battery_high_power
+      battery_soc: sensor.battery_high_soc
+      home: sensor.home_high_load
+      fossil_fuel: sensor.grid_fossil_fuel_pct
+      device_1: sensor.wallbox_high_power
+      device_3: sensor.heat_pump_high_power
+      flow_style: lines
+      max_power: 12000
+      kilo_threshold: 1000
+  - tile: flow
+    name: Grid Outage
+    sizes: [full, 3x4]
+    options:
+      solar: sensor.pv_power
+      grid: sensor.grid_zero_power
+      battery: sensor.battery_power
+      battery_soc: sensor.battery_soc
+      home: sensor.home_load
+      grid_outage: binary_sensor.grid_offline
+      flow_style: dots
+
+states:
+  sensor.pv_power:
+    state: "72"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.microinverter_power:
+    state: "29"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.grid_power:
+    state: "23"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.grid_zero_power:
+    state: "0"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.battery_power:
+    state: "540"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.battery_soc:
+    state: "47"
+    attributes: { unit_of_measurement: "%", device_class: battery }
+  sensor.home_load:
+    state: "623"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.grid_fossil_fuel_pct:
+    state: "71.86"
+    attributes: { unit_of_measurement: "%" }
+  binary_sensor.grid_online:
+    state: "on"
+  binary_sensor.grid_offline:
+    state: "off"
+  sensor.wallbox_power:
+    state: "0"
+    attributes: { unit_of_measurement: W, device_class: power, icon: mdi:ev-station }
+  sensor.ev_socket_power:
+    state: "0.0"
+    attributes: { unit_of_measurement: kW, device_class: power, icon: mdi:power-socket-de }
+  sensor.heat_pump_power:
+    state: "0"
+    attributes: { unit_of_measurement: W, device_class: power, icon: mdi:heat-pump-outline }
+  sensor.inverter_losses:
+    state: "41"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.pv_high_power:
+    state: "6400"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.grid_high_power:
+    state: "8900"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.battery_high_power:
+    state: "-2200"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.battery_high_soc:
+    state: "68"
+    attributes: { unit_of_measurement: "%", device_class: battery }
+  sensor.home_high_load:
+    state: "13100"
+    attributes: { unit_of_measurement: W, device_class: power }
+  sensor.wallbox_high_power:
+    state: "11.0"
+    attributes: { unit_of_measurement: kW, device_class: power, icon: mdi:ev-station }
+  sensor.heat_pump_high_power:
+    state: "2100"
+    attributes: { unit_of_measurement: W, device_class: power, icon: mdi:heat-pump-outline }

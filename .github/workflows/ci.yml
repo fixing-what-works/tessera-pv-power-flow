@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and run C++17 layout tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 tests/test_pv_flow_layout.cpp -o test_layout
+          ./test_layout
+
+      - name: Run Tessera plugin check.py
+        run: |
+          python3 -m pip install --quiet pyyaml
+          mkdir -p /tmp/tessera-check/pv_power_flow
+          curl -fsSL https://raw.githubusercontent.com/MaxGramser/tessera-plugins/main/tools/check.py -o /tmp/tessera-check/check.py
+          cp -r tessera-plugin.yaml plugin.yaml components translations preview.yaml README.md CHANGELOG.md LICENSE /tmp/tessera-check/pv_power_flow/
+          python3 /tmp/tessera-check/check.py /tmp/tessera-check/pv_power_flow

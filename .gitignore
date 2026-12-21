@@ -1,0 +1,8 @@
+.preview/
+__pycache__/
+*.pyc
+build/
+test_layout
+test_layout.exe
+.DS_Store
+Thumbs.db

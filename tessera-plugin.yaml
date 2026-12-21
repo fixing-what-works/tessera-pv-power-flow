@@ -1,0 +1,136 @@
+# Manifest of the pv_power_flow plugin (PV Power Flow). No code and no words: every name, label and hint is a key into
+# translations/<language>.json, part "app".
+id: pv_power_flow
+version: 0.1.0
+api: "0.27"
+icon: solar-power
+maintainer: fixing-what-works
+license: MIT
+stage: beta
+topics: [energy]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 20
+attributes: [ai-developed]
+
+tiles:
+  - id: flow
+    name: tile_name
+    icon: solar-power
+    sizes: { min: 2x2, max: 9x9, full: true }
+    memory: 4096
+    example: tile_example
+    options:
+      # Core Sources (6)
+      - { id: solar,           kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power],   label: opt_solar,           hint: opt_solar_hint }
+      - { id: solar_secondary, kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power],   label: opt_solar_secondary, hint: opt_solar_secondary_hint }
+      - { id: grid,            kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power],   label: opt_grid,            hint: opt_grid_hint }
+      - { id: battery,         kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power],   label: opt_battery,         hint: opt_battery_hint }
+      - { id: battery_soc,     kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [battery], label: opt_battery_soc }
+      - { id: home,            kind: entity, domains: [sensor], attributes: [unit_of_measurement], device_class: [power],   label: opt_home,            hint: opt_home_hint }
+
+      # Grid & Carbon (2)
+      - { id: fossil_fuel, kind: entity, domains: [sensor],        group: group_grid, attributes: [unit_of_measurement], label: opt_fossil_fuel, hint: opt_fossil_fuel_hint }
+      - { id: grid_outage, kind: entity, domains: [binary_sensor], group: group_grid,                                    label: opt_grid_outage, hint: opt_grid_outage_hint }
+
+      # Individual Devices (8)
+      - { id: device_1,      kind: entity, domains: [sensor], group: group_devices, attributes: [unit_of_measurement, icon], device_class: [power], label: opt_device_1, hint: opt_device_1_hint }
+      - id: device_1_icon
+        kind: choice
+        group: group_devices
+        default: auto
+        label: opt_device_1_icon
+        choices:
+          - { value: auto,            label: icon_auto }
+          - { value: ev-station,      label: icon_ev_station }
+          - { value: car-electric,    label: icon_car_electric }
+          - { value: heat-pump,       label: icon_heat_pump }
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: power-plug,      label: icon_plug }
+          - { value: flash,           label: icon_flash }
+          - { value: water-boiler,    label: icon_boiler }
+          - { value: air-conditioner, label: icon_ac }
+          - { value: washing-machine, label: icon_washer }
+          - { value: fridge,          label: icon_fridge }
+          - { value: stove,           label: icon_stove }
+          - { value: printer-3d,      label: icon_printer }
+      - { id: device_2,      kind: entity, domains: [sensor], group: group_devices, attributes: [unit_of_measurement, icon], device_class: [power], label: opt_device_2, hint: opt_device_2_hint }
+      - id: device_2_icon
+        kind: choice
+        group: group_devices
+        default: auto
+        label: opt_device_2_icon
+        choices:
+          - { value: auto,            label: icon_auto }
+          - { value: ev-station,      label: icon_ev_station }
+          - { value: car-electric,    label: icon_car_electric }
+          - { value: heat-pump,       label: icon_heat_pump }
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: power-plug,      label: icon_plug }
+          - { value: flash,           label: icon_flash }
+          - { value: water-boiler,    label: icon_boiler }
+          - { value: air-conditioner, label: icon_ac }
+          - { value: washing-machine, label: icon_washer }
+          - { value: fridge,          label: icon_fridge }
+          - { value: stove,           label: icon_stove }
+          - { value: printer-3d,      label: icon_printer }
+      - { id: device_3,      kind: entity, domains: [sensor], group: group_devices, attributes: [unit_of_measurement, icon], device_class: [power], label: opt_device_3, hint: opt_device_3_hint }
+      - id: device_3_icon
+        kind: choice
+        group: group_devices
+        default: auto
+        label: opt_device_3_icon
+        choices:
+          - { value: auto,            label: icon_auto }
+          - { value: ev-station,      label: icon_ev_station }
+          - { value: car-electric,    label: icon_car_electric }
+          - { value: heat-pump,       label: icon_heat_pump }
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: power-plug,      label: icon_plug }
+          - { value: flash,           label: icon_flash }
+          - { value: water-boiler,    label: icon_boiler }
+          - { value: air-conditioner, label: icon_ac }
+          - { value: washing-machine, label: icon_washer }
+          - { value: fridge,          label: icon_fridge }
+          - { value: stove,           label: icon_stove }
+          - { value: printer-3d,      label: icon_printer }
+      - { id: device_4,      kind: entity, domains: [sensor], group: group_devices, attributes: [unit_of_measurement, icon], device_class: [power], label: opt_device_4, hint: opt_device_4_hint }
+      - id: device_4_icon
+        kind: choice
+        group: group_devices
+        default: auto
+        label: opt_device_4_icon
+        choices:
+          - { value: auto,            label: icon_auto }
+          - { value: ev-station,      label: icon_ev_station }
+          - { value: car-electric,    label: icon_car_electric }
+          - { value: heat-pump,       label: icon_heat_pump }
+          - { value: power-socket-eu, label: icon_socket }
+          - { value: power-plug,      label: icon_plug }
+          - { value: flash,           label: icon_flash }
+          - { value: water-boiler,    label: icon_boiler }
+          - { value: air-conditioner, label: icon_ac }
+          - { value: washing-machine, label: icon_washer }
+          - { value: fridge,          label: icon_fridge }
+          - { value: stove,           label: icon_stove }
+          - { value: printer-3d,      label: icon_printer }
+
+      # Display & Behavior (8)
+      - { id: invert_grid,         kind: toggle, group: group_display, default: false, label: opt_invert_grid,         hint: opt_invert_grid_hint }
+      - { id: invert_battery,      kind: toggle, group: group_display, default: false, label: opt_invert_battery,      hint: opt_invert_battery_hint }
+      - { id: subtract_individual, kind: toggle, group: group_display, default: false, label: opt_subtract_individual, hint: opt_subtract_individual_hint }
+      - { id: display_zero,        kind: toggle, group: group_display, default: true,  label: opt_display_zero,        hint: opt_display_zero_hint }
+      - { id: show_labels,         kind: toggle, group: group_display, default: false, label: opt_show_labels,         hint: opt_show_labels_hint }
+      - id: flow_style
+        kind: choice
+        group: group_display
+        default: dots
+        label: opt_flow_style
+        hint: opt_flow_style_hint
+        choices:
+          - { value: dots,   label: flow_dots }
+          - { value: lines,  label: flow_lines }
+          - { value: static, label: flow_static }
+      - { id: max_power,      kind: number, group: group_display, min: 500,  max: 30000, step: 500, unit: W, default: 12000, label: opt_max_power,      hint: opt_max_power_hint }
+      - { id: kilo_threshold, kind: number, group: group_display, min: 1000, max: 10000, step: 500, unit: W, default: 1000,  label: opt_kilo_threshold, hint: opt_kilo_threshold_hint }
